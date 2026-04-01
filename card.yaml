@@ -1,0 +1,34 @@
+type: markdown
+content: >
+  {% set stations = [
+    'sensor.station_35000025',
+    'sensor.station_intermarche_rennes',
+    'sensor.station_relais_rennes_hippodrome',
+    'sensor.station_relais_rennes_leclerc'
+  ] %} {% set noms = {
+    'sensor.station_35000025': 'TotalEnergies Léon Bourgeois'
+  } %} {% set carburants = ['gazole', 'sp95', 'e10', 'e85', 'sp98', 'gplc'] %}
+  {% for carbu in carburants %}
+    {% set ns = namespace(liste=[]) %}
+    {% for s in stations %}
+      {% set prix = states(s ~ '_' ~ carbu) %}
+      {% if prix not in ['unavailable', 'unknown', 'None', none] %}
+        {% set nom = noms[s] if s in noms else (state_attr(s ~ '_' ~ carbu, 'name') or s) %}
+        {% set ns.liste = ns.liste + [{'nom': nom, 'prix': prix | float}] %}
+      {% endif %}
+    {% endfor %}
+    {% if ns.liste | length > 0 %}
+      {% set triee = ns.liste | sort(attribute='prix') %}
+      
+  ### ⛽ {{ carbu | upper }}
+
+
+  | # | Station | Prix | 
+
+  |---|---------|------|
+      {% for item in triee %}
+  | {{ '🥇' if loop.first else loop.index }} | {{ item.nom }} | {{ item.prix }}
+  € |
+      {% endfor %}
+    {% endif %}
+  {% endfor %}
